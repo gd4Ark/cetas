@@ -1,7 +1,7 @@
 /**
  * thinking.test.ts — collapsed/finalized behavior of ThinkingComponent
- * (W3a): header carries "N lines" + the ctrl+t hint, the body stays a
- * 3-line preview until toggled, and live mode is unaffected.
+ * (W3a): header carries "N lines" + the ctrl+t hint, a collapsed body stays
+ * hidden until toggled, and live mode is unaffected.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -15,11 +15,10 @@ function renderedLines(comp: { render(width: number): string[] }): string[] {
 }
 
 describe("ThinkingComponent — finalized collapse", () => {
-  test("header shows N lines + expand hint; body is first 3 lines + tail", () => {
+  test("collapsed finalized thought shows only the header", () => {
     const comp = new ThinkingComponent("l1\nl2\nl3\nl4", "finalized");
     const lines = renderedLines(comp);
-    expect(lines).toContain("💭 thought · 4 lines · ctrl+t 展开");
-    expect(lines.slice(1)).toEqual(["l1", "l2", "l3", "… (+1 lines)"]);
+    expect(lines).toEqual(["💭 thought · 4 lines · ctrl+t 展开"]);
   });
 
   test("toggle expands to full content with the collapse hint", () => {
@@ -58,7 +57,7 @@ describe("ThinkingComponent — finalized collapse", () => {
       expect(renderedLines(comp).slice(1)).toEqual(["third", "fourth"]);
       comp.finalize();
       expect(renderedLines(comp)).toEqual([
-        "💭 thought · 5 lines · ctrl+t 展开", "first", "second", "third", "… (+2 lines)",
+        "💭 thought · 5 lines · ctrl+t 展开",
       ]);
       comp.updateContent("first\nsecond\nthird\nfourth\nfifth\nsixth");
       expect(renderedLines(comp)[0]).toBe("💭 thought · 6 lines · ctrl+t 展开");

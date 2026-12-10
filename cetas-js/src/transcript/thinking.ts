@@ -3,11 +3,14 @@
  *
  * Two modes:
  *   - live: braille spinner + "thinking..." + last 3 lines of content
- *   - finalized: "💭 thought · N lines · ctrl+t …" header + collapsed
- *     3-line preview (ctrl+t toggles full content)
+ *   - finalized: "💭 thought · N lines · ctrl+t …" header; collapsed hides
+ *     the body and ctrl+t reveals the full content
  *
  * Live mode is for streaming reasoning tokens (stream_chunk kind="reasoning").
  * Finalized mode is for non-streaming message_end or after thinking is done.
+ * A settled thought never previews its body: the header already names the
+ * expand key, so showing text while "展开" is offered read as permanently
+ * expanded and cluttered short turns with the model's internal monologue.
  *
  * A leading `Spacer(1)` separates the thinking block from the preceding
  * block (user prompt, previous answer, etc.) — each transcript block owns
@@ -16,7 +19,6 @@
 
 import { Container, Spacer, Text } from "@earendil-works/pi-tui";
 import { theme } from "../../ui/theme.ts";
-import { previewLines } from "../tool-renderers/registry.ts";
 
 type ThinkingMode = "live" | "finalized";
 
@@ -136,10 +138,8 @@ export class ThinkingComponent extends Container {
     if (this.mode === "live") {
       return theme.thinking(this.lastLines.join("\n"));
     }
-    // Finalized: collapsed keeps the first PREVIEW_LINES with a tail count.
-    if (this.collapsed) {
-      return theme.thinking(previewLines(this.contentText, PREVIEW_LINES));
-    }
+    // Finalized: collapsed shows only the header; ctrl+t reveals the content.
+    if (this.collapsed) return "";
     return theme.thinking(this.contentText);
   }
 

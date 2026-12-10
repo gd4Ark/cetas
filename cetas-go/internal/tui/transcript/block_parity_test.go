@@ -354,7 +354,7 @@ var textParity = []textParityCase{
 	},
 	{
 		id: "thinking/finalized", width: 80, kind: "thinking", text: "one\ntwo\nthree\nfour\nfive", live: false,
-		want: []string{" 💭 thought · 5 lines · ctrl+t 展开", " one", " two", " three", " … (+2 lines)"},
+		want: []string{" 💭 thought · 5 lines · ctrl+t 展开"},
 	},
 	{
 		id: "thinking/live", width: 80, kind: "thinking", text: "one\ntwo\nthree\nfour\nfive", live: true,
