@@ -71,6 +71,13 @@ function countChildren(transcript: Container, ctor: Function): number {
   return transcript.children.filter((c) => c instanceof ctor).length;
 }
 
+/** Settled thinking collapses to its header; reveal it for content assertions. */
+function expandThinking(transcript: Container): void {
+  for (const child of transcript.children) {
+    if (child instanceof ThinkingComponent) child.toggleCollapsed();
+  }
+}
+
 function ev(raw: object): CetasEvent {
   const parsed = parseCetasEvent(raw);
   if (parsed === null) throw new Error(`failed to parse event: ${JSON.stringify(raw)}`);
@@ -85,6 +92,9 @@ describe("StreamingUIController — step-block model", () => {
     controller.appendReasoning("r1");
     controller.appendReasoning("r2");
     controller.appendText("t1");
+    // Text finalizes the step's thinking, which collapses to its header; the
+    // content stays available through ctrl+t.
+    expandThinking(transcript);
     expect(transcript.render(80).join("\n")).toContain("r1r2");
     controller.appendText("t2");
     controller.closeStep();
@@ -114,6 +124,7 @@ describe("StreamingUIController — step-block model", () => {
     expect(countChildren(transcript, ThinkingComponent)).toBe(2);
     expect(countChildren(transcript, AssistantMessage)).toBe(2);
 
+    expandThinking(transcript);
     const rendered = transcript.render(80).join("\n");
     // Both steps' content survives, distinct.
     expect(rendered).toContain("A-thought");
@@ -154,6 +165,7 @@ describe("StreamingUIController — step-block model", () => {
     controller.closeStep();
 
     expect(countChildren(transcript, ThinkingComponent)).toBe(2);
+    expandThinking(transcript);
     const rendered = transcript.render(80).join("\n");
     expect(rendered).toContain("first");
     expect(rendered).toContain("second");
@@ -256,6 +268,7 @@ describe("EventRouter — integration with step model + message_end dedup", () =
 
     expect(countChildren(transcript, AssistantMessage)).toBe(1);
     expect(countChildren(transcript, ThinkingComponent)).toBe(1);
+    expandThinking(transcript);
     const rendered = transcript.render(80).join("\n");
     expect(rendered).toContain("non-streamed answer");
     expect(rendered).toContain("non-streamed reasoning");
