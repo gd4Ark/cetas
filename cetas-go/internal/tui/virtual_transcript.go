@@ -124,7 +124,7 @@ func (v *virtualTranscript) setHeight(i, height int) {
 	if i < 0 || i >= len(v.heights) {
 		return
 	}
-	height = max(0, height)
+	height = max(1, height)
 	delta := height - v.heights[i]
 	if delta == 0 {
 		return
@@ -135,7 +135,7 @@ func (v *virtualTranscript) setHeight(i, height int) {
 	}
 }
 func (v *virtualTranscript) appendHeight(height int) {
-	height = max(0, height)
+	height = max(1, height)
 	i := len(v.heights) + 1
 	lowbit := i & -i
 	// The new entry covers [i-lowbit+1, i]; earlier entries hold all but the
@@ -194,9 +194,6 @@ func estimateUserBlockHeight(raw string, width int) int {
 }
 
 func (m *model) estimateBlockHeight(index int, raw string, width int) int {
-	if m.blockHidden(index) {
-		return 0
-	}
 	if m.blockKindAt(index) == "user" {
 		return estimateUserBlockHeight(raw, width)
 	}
@@ -568,54 +565,18 @@ func (m *model) blockLayoutIdentity(v *virtualTranscript, index int, mount trans
 	return id, true
 }
 
-// blockHidden reports rows the quiet transcript omits: settled reasoning and
-// successful finished tool calls. Running tools, failures and expanded views
-// stay visible so progress and errors are never silent.
-func (m *model) blockHidden(index int) bool {
-	b, ok := m.blocks[index]
-	if !ok {
-		return false
-	}
-	switch b.Kind {
-	case "thinking":
-		return !m.showThinking && index != m.liveThinkingIndex()
-	case "tool":
-		phase := transcriptui.ParseToolPhase(b.State)
-		if m.showTools || phase.Failed() {
-			return false
-		}
-		// Shell calls are the bulk of an investigation's noise. Keep file
-		// reads/searches and edits visible; ctrl+o still reveals the commands.
-		switch b.Name {
-		case "bash", "powershell", "ps1":
-			return true
-		}
-		return false
-	case "assistant":
-		return !m.showThinking && b.Text == "" && b.Reasoning != ""
-	}
-	return false
-}
-
 // The blank-row count block `index` contributes above its content. The gap is
 // leading and keyed on the predecessor only, so appending a block lays out the
 // new block alone and never invalidates its neighbour.
 func (m *model) transcriptGap(index int) int {
-	if index <= 0 || m.blockHidden(index) {
+	if index <= 0 {
 		return 0
 	}
 	// Dense stacking inside a run of tool calls. Every other boundary gets one
 	// plain row, the user panel included: its own frame rows are padding inside
 	// the surface, so without the gap the tint sits directly on the previous
 	// answer.
-	prev := index - 1
-	for prev >= 0 && m.blockHidden(prev) {
-		prev--
-	}
-	if prev < 0 {
-		return 0
-	}
-	if m.blockKindAt(index) == "tool" && m.blockKindAt(prev) == "tool" {
+	if m.blockKindAt(index) == "tool" && m.blockKindAt(index-1) == "tool" {
 		return transcriptGapToolRun
 	}
 	return transcriptGapDefault

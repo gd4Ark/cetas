@@ -125,20 +125,16 @@ func TestCompletedThinkingRetainsExpandableSource(t *testing.T) {
 	m.applyEvent(event(`{"type":"assistant.text_delta","delta":"**answer**"}`))
 	m.applyEvent(event(`{"type":"turn.completed"}`))
 	m.refreshTranscript()
-	if strings.Contains(ansi.Strip(m.viewport.View()), "thought") || strings.Contains(ansi.Strip(m.viewport.View()), "REASONING_TAIL") {
-		t.Fatal("quiet transcript leaked completed thinking")
+	if !strings.Contains(ansi.Strip(m.viewport.View()), "thought") {
+		t.Fatal("completed thinking header missing")
+	}
+	if strings.Contains(ansi.Strip(m.viewport.View()), "REASONING_TAIL") {
+		t.Fatal("thinking tail starts collapsed")
 	}
 	next, _ := m.Update(tea.KeyPressMsg{Code: 't', Mod: tea.ModCtrl})
 	m = next.(model)
-	found := false
-	for _, b := range m.blocks {
-		if strings.Contains(b.Text, "REASONING_TAIL") || strings.Contains(b.Reasoning, "REASONING_TAIL") {
-			found = true
-			break
-		}
-	}
-	if !found {
-		t.Fatal("completed reasoning source was discarded")
+	if !strings.Contains(ansi.Strip(m.viewport.View()), "REASONING_TAIL") {
+		t.Fatal("completed reasoning was discarded")
 	}
 }
 

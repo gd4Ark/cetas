@@ -80,12 +80,6 @@ func TestThinkingBlockKeepsItsPlaceAboveTheAnswer(t *testing.T) {
 	// Compare the transcript rows, not the whole screen: the shell's status and
 	// header regions are the parent reducer's, and a "ready" versus connecting
 	// status line legitimately changes the viewport height.
-	// The quiet transcript hides settled thinking; reveal it to compare the
-	// source order of the replayed and live turns.
-	live.showThinking = true
-	replay.showThinking = true
-	live.refreshTranscript()
-	replay.refreshTranscript()
 	liveRows, replayRows := strings.Join(live.mountedTranscriptRows(0), "\n"), strings.Join(replay.mountedTranscriptRows(0), "\n")
 	if liveRows != replayRows {
 		t.Fatalf("replayed think block differs from the live turn\nlive: %q\nreplay: %q", ansi.Strip(liveRows), ansi.Strip(replayRows))

@@ -217,9 +217,7 @@ func (m model) thinkingStyle(text string) string {
 func (m *model) decorateAssistant(index int, content string) string {
 	if b, ok := m.blocks[index]; ok && b.Reasoning != "" {
 		thinking := transcriptui.Block{Kind: "thinking", Text: b.Reasoning}
-		if rendered := thinking.Render(transcriptui.Options{Width: m.viewport.Width(), ThinkingExpanded: m.showThinking, Styles: transcriptui.Styles{Muted: m.thinkingStyle}}); rendered != "" {
-			content = rendered + "\n" + content
-		}
+		content = thinking.Render(transcriptui.Options{Width: m.viewport.Width(), ThinkingExpanded: m.showThinking, Styles: transcriptui.Styles{Muted: m.thinkingStyle}}) + "\n" + content
 	}
 	return content
 }
