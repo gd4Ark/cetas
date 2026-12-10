@@ -189,9 +189,12 @@ type model struct {
 	pendingSessionCmd tea.Cmd
 	// pendingAskReject settles an unsupported ui.request with a typed cancellation
 	// once the event pump can issue commands.
-	pendingAskReject   string
-	nextPicker         string
-	lastEscape         time.Time
+	pendingAskReject string
+	nextPicker       string
+	lastEscape       time.Time
+	// lastCtrlC arms the double-press exit: the first ctrl+c only warns, a
+	// second press inside ctrlCExitWindow quits.
+	lastCtrlC          time.Time
 	pendingProvider    string
 	authID             string
 	providerMethods    map[string][]string
