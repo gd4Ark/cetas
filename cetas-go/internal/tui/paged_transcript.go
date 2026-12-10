@@ -732,6 +732,19 @@ func (m *model) uiLocalBlock(index int) bool {
 	return ok && (b.Kind == "notice" || b.Kind == "error")
 }
 
+// liveTranscriptBlocks counts the real conversation blocks the live path
+// appended, excluding startup notices and empty paged placeholders.
+func (m *model) liveTranscriptBlocks() int {
+	count := 0
+	for index, text := range m.transcript {
+		if text == "" || m.uiLocalBlock(index) {
+			continue
+		}
+		count++
+	}
+	return count
+}
+
 // markJournalBoundary records where the live tail begins after an index,
 // install or adoption settled the journal boundary.
 func (r *pagedReplay) markJournalBoundary(m *model) {
@@ -855,6 +868,15 @@ func (r *pagedReplay) applyIndex(m *model, payload json.RawMessage) tea.Cmd {
 	}
 	if r.retired[reply.Revision] {
 		return nil // a generation that a newer index already replaced
+	}
+	// A first index can be in flight while the user submits their opening
+	// prompt and the answer streams. If it was built before those journal
+	// appends, its total is smaller than the live transcript; installing that
+	// shorter skeleton would erase the live prompt or answer. Keep the live
+	// tail and let a later index adopt it.
+	if !r.indexed && reply.Total != nil &&
+		*reply.Total < m.liveTranscriptBlocks() {
+		return nil
 	}
 	if reply.Revision != "" {
 		if r.revision != "" && reply.Revision != r.revision {

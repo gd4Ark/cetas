@@ -946,6 +946,44 @@ func TestPagedCopyRefusesARangeItCannotPinWholesale(t *testing.T) {
 	}
 }
 
+// A first index built before the journal saw the opening prompt reports
+// total=0. Installing that skeleton would erase the live prompt, so the live
+// tail must survive until a later index can adopt it.
+func TestPagedEmptyIndexKeepsLivePrompt(t *testing.T) {
+	m := interactionModel(t, 80, 24, "")
+	m.appendUser("first prompt")
+	r := newPagedReplay()
+	m.replay = r
+	_, handled := r.apply(m, commandResult{name: "transcript_index", payload: mustPagedJSON(t, map[string]any{
+		"session_id": "s-1", "revision": "0:0:0", "total": 0,
+	})})
+	if !handled {
+		t.Fatal("index reply not consumed")
+	}
+	if !strings.Contains(strings.Join(m.transcript, "\n"), "> first prompt") {
+		t.Fatalf("empty index erased the live prompt: %q", m.transcript)
+	}
+	if r.indexed {
+		t.Fatal("a stale empty index must not mark the document indexed")
+	}
+
+	// The same race with the answer already appended: an index that predates
+	// it reports one block, not two, and must not drop the answer either.
+	m.appendAssistant("first answer")
+	r = newPagedReplay()
+	m.replay = r
+	_, handled = r.apply(m, commandResult{name: "transcript_index", payload: mustPagedJSON(t, map[string]any{
+		"session_id": "s-1", "revision": "0:0:0", "total": 1,
+	})})
+	if !handled {
+		t.Fatal("index reply not consumed")
+	}
+	joined := strings.Join(m.transcript, "\n")
+	if !strings.Contains(joined, "> first prompt") || !strings.Contains(joined, "first answer") {
+		t.Fatalf("short index erased the live turn: %q", m.transcript)
+	}
+}
+
 // A console that keeps failing one route must not be hammered every frame.
 func TestPagedReplayStallsAfterRepeatedErrors(t *testing.T) {
 	m, r, _ := pagedTranscriptModel(t, pagedUserCorpus(60))
