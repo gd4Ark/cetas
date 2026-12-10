@@ -1232,6 +1232,7 @@ func TestPagedReplaySourceFailureKeepsPreviewAndPaging(t *testing.T) {
 	m := newModel()
 	m.width, m.height = 80, 24
 	m.resize()
+	m.showTools = true // the paged preview needs the tool row mounted
 	m.session = "s-1"
 	m.host = host
 	r := newPagedReplay()

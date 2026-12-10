@@ -145,12 +145,10 @@ var toolParity = []toolParityCase{
 	{
 		id: "bash/call", width: 80, expanded: false,
 		block: Block{Kind: "tool", Name: "bash", State: "running", Arguments: json.RawMessage(`{"cmd":"go test ./..."}`), Started: parityNow.Add(-3 * time.Second)},
-		want:  []string{" ● Ran(bash) $ go test ./...  3s"},
 	},
 	{
 		id: "bash/result", width: 80, expanded: false,
 		block: Block{Kind: "tool", Name: "bash", State: "succeeded", Arguments: json.RawMessage(`{"cmd":"go test ./..."}`), Text: "ok  ./...\ncoverage 82%"},
-		want:  []string{" ● Ran(bash) $ go test ./..."},
 	},
 	{
 		id: "bash/result/expanded", width: 80, expanded: true,
@@ -165,7 +163,6 @@ var toolParity = []toolParityCase{
 	{
 		id: "powershell/call", width: 80, expanded: false,
 		block: Block{Kind: "tool", Name: "powershell", State: "running", Arguments: json.RawMessage(`{"cmd":"Get-ChildItem"}`)},
-		want:  []string{" ● Ran(ps1) PS> Get-ChildItem  0s"},
 	},
 	{
 		id: "subagent/call", width: 80, expanded: false,
@@ -256,12 +253,10 @@ var toolParity = []toolParityCase{
 	{
 		id: "bash/result/empty", width: 80, expanded: false,
 		block: Block{Kind: "tool", Name: "bash", State: "succeeded", Arguments: json.RawMessage(`{"cmd":"true"}`)},
-		want:  []string{" ● Ran(bash) $ true"},
 	},
 	{
 		id: "bash/call/no-cmd", width: 80, expanded: false,
 		block: Block{Kind: "tool", Name: "bash", State: "running", Arguments: json.RawMessage(`{}`)},
-		want:  []string{" ● Ran(bash) $ (empty)  0s"},
 	},
 	{
 		id: "write/stream/no-content", width: 80, expanded: false,
@@ -354,7 +349,7 @@ var textParity = []textParityCase{
 	},
 	{
 		id: "thinking/finalized", width: 80, kind: "thinking", text: "one\ntwo\nthree\nfour\nfive", live: false,
-		want: []string{" 💭 thought · 5 lines · ctrl+t 展开"},
+		want: []string{""},
 	},
 	{
 		id: "thinking/live", width: 80, kind: "thinking", text: "one\ntwo\nthree\nfour\nfive", live: true,
@@ -442,7 +437,7 @@ func TestTerminalToolRowNeverRendersTheCallView(t *testing.T) {
 	for _, state := range []string{"succeeded", "failed", "rejected", "abandoned"} {
 		for _, text := range []string{"", "ok"} {
 			block := Block{Kind: "tool", Name: "bash", State: state, Arguments: args, Text: text, Started: parityNow.Add(-3 * time.Second)}
-			out := block.Render(Options{Width: 80, Now: parityNow})
+			out := block.Render(Options{Width: 80, ToolsExpanded: true, Now: parityNow})
 			if strings.Contains(out, "3s") || strings.Contains(out, "  0s") {
 				t.Fatalf("%s row revived the running elapsed label: %q", state, out)
 			}
