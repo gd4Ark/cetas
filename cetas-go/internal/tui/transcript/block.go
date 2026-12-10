@@ -80,8 +80,7 @@ const (
 	subagentTaskChars = 120
 	// subagentTaskExpandedChars bounds the ctrl+o task dump.
 	subagentTaskExpandedChars = 2000
-	// thinkingLiveLines is the trailing window of a live block and the collapsed
-	// preview depth of a finalized one.
+	// thinkingLiveLines is the trailing window of a live streaming block.
 	thinkingLiveLines = 3
 	// zebraDetailLines is the shortest expanded body that earns the zebra gutter;
 	// a handful of lines reads fine evenly indented.
@@ -198,14 +197,14 @@ func (b Block) thinkingText(o Options) string {
 		hint = "ctrl+t 收起"
 	}
 	header := fmt.Sprintf("💭 thought · %d lines · %s", len(lines), hint)
-	if content == "" {
+	// A settled thought stays collapsed to its header: the body is available
+	// on demand via ctrl+t, matching the header's "expand" affordance. Showing
+	// a preview here made short thoughts look permanently expanded while the
+	// header still advertised expansion.
+	if content == "" || !o.ThinkingExpanded {
 		return styled(o.Styles.Muted, header)
 	}
-	body := content
-	if !o.ThinkingExpanded {
-		body = previewLines(content, thinkingLiveLines)
-	}
-	return styled(o.Styles.Muted, header) + "\n" + styled(o.Styles.Muted, body)
+	return styled(o.Styles.Muted, header) + "\n" + styled(o.Styles.Muted, content)
 }
 
 func frameIndex(frame int) int {
