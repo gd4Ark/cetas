@@ -137,6 +137,14 @@ func (b Block) Render(o Options) string {
 		}
 		return strings.Join(rows, "\n")
 	case "tool":
+		// Shell calls disappear from the quiet transcript once they are not
+		// failures; ctrl+o reveals commands and stdout.
+		if !o.ToolsExpanded && !b.failed() {
+			switch b.Name {
+			case "bash", "powershell", "ps1":
+				return ""
+			}
+		}
 		return strings.Join(textLines(b.toolText(o), width), "\n")
 	}
 	return b.Text
@@ -197,12 +205,12 @@ func (b Block) thinkingText(o Options) string {
 		hint = "ctrl+t 收起"
 	}
 	header := fmt.Sprintf("💭 thought · %d lines · %s", len(lines), hint)
-	// A settled thought stays collapsed to its header: the body is available
-	// on demand via ctrl+t, matching the header's "expand" affordance. Showing
-	// a preview here made short thoughts look permanently expanded while the
-	// header still advertised expansion.
+	// A settled thought is hidden entirely unless revealed: Grok's transcript
+	// keeps only user messages and final answers, so the "N lines / ctrl+t"
+	// marker would still add a row per reasoning segment. ctrl+t brings back
+	// the header and the full body.
 	if content == "" || !o.ThinkingExpanded {
-		return styled(o.Styles.Muted, header)
+		return ""
 	}
 	return styled(o.Styles.Muted, header) + "\n" + styled(o.Styles.Muted, content)
 }
