@@ -313,8 +313,10 @@ func receive(events <-chan wire.Event) tea.Cmd {
 		}
 		result := eventBatchResult{events: []wire.Event{first}}
 		// One native command drains a bounded burst in EventHub order, so a single
-		// render covers many rapid token deltas.
-		for len(result.events) < 64 {
+		// render covers many rapid token deltas. Keep the burst large enough that
+		// a slow Markdown frame cannot let the runtime fill the host queue and
+		// stop the harness.
+		for len(result.events) < 256 {
 			select {
 			case e, ok := <-events:
 				if !ok {
