@@ -99,7 +99,7 @@ describe("fallback renderer — result views", () => {
 });
 
 describe("expanded flag reaches the other renderers", () => {
-  test("bash: full multiline stdout when expanded, first line when not", () => {
+  test("bash: full multiline stdout only when expanded", () => {
     const ctx = makeCtx({ toolName: "bash", toolLabel: "bash", args: { cmd: "ls" } });
     const result: ToolRenderResultPayload = { content: "a\nb\nc\nd", isError: false };
     const collapsed = shellRenderer.renderResult?.(
@@ -108,6 +108,7 @@ describe("expanded flag reaches the other renderers", () => {
       ctx,
     )?.render(80).map((l) => strip(l).trim()) ?? [];
     expect(collapsed).not.toContain("b");
+    expect(collapsed).not.toContain("d");
 
     const expanded = shellRenderer.renderResult?.(
       result,
@@ -153,12 +154,12 @@ describe("shared shell renderer — Ran labels and commands", () => {
       const running = shellRenderer.renderCall?.(ctx)?.render(80).map(strip).join("\n") ?? "";
       expect(running).toContain(`${label} ${prompt} echo hello`);
       const finished = shellRenderer.renderResult?.(
-        { content: "hello", isError: false },
+        { content: "stdout-only", isError: false },
         { expanded: false, isPartial: false },
         ctx,
       )?.render(80).map(strip).join("\n") ?? "";
       expect(finished).toContain(`${label} ${prompt} echo hello`);
-      expect(finished).toContain("hello");
+      expect(finished).not.toContain("stdout-only");
     });
 
     test(`${name}: legacy command key and errors retain command`, () => {

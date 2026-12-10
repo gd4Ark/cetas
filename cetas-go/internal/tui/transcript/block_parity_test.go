@@ -150,7 +150,7 @@ var toolParity = []toolParityCase{
 	{
 		id: "bash/result", width: 80, expanded: false,
 		block: Block{Kind: "tool", Name: "bash", State: "succeeded", Arguments: json.RawMessage(`{"cmd":"go test ./..."}`), Text: "ok  ./...\ncoverage 82%"},
-		want:  []string{" ● Ran(bash) $ go test ./...", "       ok  ./..."},
+		want:  []string{" ● Ran(bash) $ go test ./..."},
 	},
 	{
 		id: "bash/result/expanded", width: 80, expanded: true,

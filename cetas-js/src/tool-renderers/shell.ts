@@ -84,9 +84,13 @@ export const shellRenderer: ToolRenderer = {
   ) {
     stopTimer(ctx);
     const cmd = argString(ctx.args, "cmd") || argString(ctx.args, "command");
+    // Grok-style agent-tool fold: a settled success is title only; stdout is
+    // revealed by ctrl+o. Failures keep the first-line error preview.
     const body = options.expanded
       ? previewLines(result.content, EXPANDED_MAX)
-      : truncateForPreview(result.content.split("\n")[0] ?? "", 200);
+      : result.isError
+      ? truncateForPreview(result.content.split("\n")[0] ?? "", 200)
+      : "";
     return new Text(
       `${statusBullet(result.isError ? "error" : "success")} ${toolTitle(shellTitle(ctx))} ${theme.muted(shellPrompt(ctx))} ${cmd}` +
         (body ? `\n      ${theme.muted(body)}` : ""),
