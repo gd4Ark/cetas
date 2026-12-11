@@ -946,6 +946,31 @@ func TestPagedCopyRefusesARangeItCannotPinWholesale(t *testing.T) {
 	}
 }
 
+// A stale index that shrinks the document after a live prompt must not erase
+// the prompt; a fresh resume (p9) reads it from the journal, but the running
+// TUI only has the in-memory tail.
+func TestPagedStaleShrinkKeepsLivePrompt(t *testing.T) {
+	m := interactionModel(t, 80, 24, "")
+	m.session = "s-1"
+	m.appendUser("old prompt")
+	m.appendUser("new prompt")
+	r := newPagedReplay()
+	m.replay = r
+	r.session = "s-1"
+	r.indexed = true
+	r.total = len(m.transcript) - 1 // the index predates the new prompt
+
+	_, handled := r.apply(m, commandResult{name: "transcript_index", payload: mustPagedJSON(t, map[string]any{
+		"session_id": "s-1", "revision": "rev-1", "total": len(m.transcript) - 1,
+	})})
+	if !handled {
+		t.Fatal("index reply not consumed")
+	}
+	if !strings.Contains(strings.Join(m.transcript, "\n"), "new prompt") {
+		t.Fatalf("stale shrink erased the live prompt: %q", m.transcript)
+	}
+}
+
 // A first index built before the journal saw the opening prompt reports
 // total=0. Installing that skeleton would erase the live prompt, so the live
 // tail must survive until a later index can adopt it.

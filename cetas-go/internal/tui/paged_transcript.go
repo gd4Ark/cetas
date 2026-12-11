@@ -745,6 +745,17 @@ func (m *model) liveTranscriptBlocks() int {
 	return count
 }
 
+// hasLiveBlocksFrom reports whether the live path holds a real conversation
+// block at or beyond index, i.e. content a shorter paged skeleton would drop.
+func (m *model) hasLiveBlocksFrom(index int) bool {
+	for i := max(0, index); i < len(m.transcript); i++ {
+		if m.transcript[i] != "" && !m.uiLocalBlock(i) {
+			return true
+		}
+	}
+	return false
+}
+
 // markJournalBoundary records where the live tail begins after an index,
 // install or adoption settled the journal boundary.
 func (r *pagedReplay) markJournalBoundary(m *model) {
@@ -905,6 +916,16 @@ func (r *pagedReplay) applyIndex(m *model, payload json.RawMessage) tea.Cmd {
 			r.installBlocks(m, total)
 		}
 	case total < r.total:
+		// A stale index can arrive after a live prompt appended blocks beyond
+		// its total. Rebuilding that shorter skeleton would erase the prompt
+		// (and its answer) from the transcript, so keep the live tail until a
+		// later index includes it. A real rewind resets the model first.
+		if m.hasLiveBlocksFrom(total) {
+			r.indexed = true
+			r.markJournalBoundary(m)
+			m.refreshTranscript()
+			return r.ensure(m)
+		}
 		// A shrunken total is a rewrite: the document skeleton is rebuilt, which
 		// also releases the scan's page and stream state.
 		r.installBlocks(m, total)
