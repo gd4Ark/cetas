@@ -52,6 +52,9 @@ type transcriptLayoutIdentity struct {
 	// gap is this block's leading blank-row count; a neighbour that changes the
 	// gap invalidates the cached rows instead of serving a stale height.
 	gap int
+	// hidden blocks (settled thinking, successful shell calls) occupy no rows at
+	// all. An empty visible block still keeps one row, so the flag is explicit.
+	hidden bool
 }
 
 // transcriptBlockLayout is one block's source-to-row mapping: `checks[k]` is the
@@ -83,6 +86,9 @@ type transcriptBlockLayout struct {
 
 func newTranscriptBlockLayout(block int, id transcriptLayoutIdentity, text string) *transcriptBlockLayout {
 	width := max(1, id.width)
+	if id.hidden {
+		return &transcriptBlockLayout{block: block, id: id, gap: 0}
+	}
 	lines := strings.Split(text, "\n")
 	layout := &transcriptBlockLayout{
 		block:    block,

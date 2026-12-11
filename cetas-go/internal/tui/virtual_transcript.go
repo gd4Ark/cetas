@@ -405,7 +405,7 @@ func padTranscriptBlock(text string, width int) string {
 // copy or a selection can never disagree with the screen.
 func (m *model) mountedTranscriptRows(index int) []string {
 	width := max(1, m.viewport.Width())
-	layout := newTranscriptBlockLayout(index, transcriptLayoutIdentity{width: width, gap: m.transcriptGap(index)}, m.transcriptBlockText(index))
+	layout := newTranscriptBlockLayout(index, transcriptLayoutIdentity{width: width, gap: m.transcriptGap(index), hidden: m.blockHidden(index)}, m.transcriptBlockText(index))
 	return layout.rowsInto(make([]string, 0, layout.height()), 0, layout.height())
 }
 
@@ -547,7 +547,7 @@ func settledToolState(state string) bool {
 // are rebuilt on every frame: their text is a function of the clock, not of their
 // source.
 func (m *model) blockLayoutIdentity(v *virtualTranscript, index int, mount transcriptMount) (transcriptLayoutIdentity, bool) {
-	id := transcriptLayoutIdentity{width: mount.width, theme: mount.theme, tools: mount.tools, thinking: mount.thinking, gap: m.transcriptGap(index)}
+	id := transcriptLayoutIdentity{width: mount.width, theme: mount.theme, tools: mount.tools, thinking: mount.thinking, gap: m.transcriptGap(index), hidden: m.blockHidden(index)}
 	if index >= len(m.transcript) {
 		if index == m.liveThinkingIndex() {
 			return id, false

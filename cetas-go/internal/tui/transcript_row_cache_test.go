@@ -9,6 +9,17 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+// A hidden block must not reserve the one row an empty visible block keeps.
+func TestHiddenBlockTakesNoRows(t *testing.T) {
+	layout := newTranscriptBlockLayout(0, transcriptLayoutIdentity{width: 40, gap: 1, hidden: true}, "")
+	if layout.height() != 0 {
+		t.Fatalf("hidden layout height = %d, want 0", layout.height())
+	}
+	if rows := layout.rowsInto(nil, 0, 10); len(rows) != 0 {
+		t.Fatalf("hidden layout painted %d rows", len(rows))
+	}
+}
+
 // The cached rows must be byte-identical to the rows the terminal would have
 // painted before the cache existed: same wrap points (cells, not bytes), same
 // padding, same two spacer rows. CJK width and embedded SGR style are the cases
