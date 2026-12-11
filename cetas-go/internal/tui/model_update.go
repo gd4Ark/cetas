@@ -15,6 +15,9 @@ import (
 	"github.com/colmugx/cetas/cetas-go/internal/wire"
 )
 
+// ctrlCExitWindow is how long the first ctrl+c keeps the exit armed.
+const ctrlCExitWindow = 2 * time.Second
+
 // maybeDispatchInitial drives CLI-supplied `--session <id>` and initial prompt
 // submission once the runtime is attached and ready. If provider setup or a
 // startup/session-switch failure blocks auto-submission, the initial prompt is
@@ -721,8 +724,36 @@ func (m model) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			// Typing resets the done/error record; the next report replaces it.
 			m.turnOutcome, m.turnOutcomeDetail = "", ""
 		}
+		if key != "ctrl+c" {
+			// Any other key disarms the pending exit, so a stray ctrl+c followed
+			// by normal typing cannot make the next ctrl+c quit.
+			m.lastCtrlC = time.Time{}
+		}
 		if key == "ctrl+c" {
-			return m, tea.Quit
+			// Mid-turn the first press interrupts like Esc; exiting stays a
+			// deliberate second action.
+			if m.host != nil && m.running {
+				if m.aborting {
+					return m, nil
+				}
+				m.lastCtrlC = time.Time{}
+				m.aborting = true
+				m.status = i18n.T("status.aborting")
+				return m, request(m.host, "turn_abort", map[string]any{})
+			}
+			if m.textarea.Value() != "" {
+				// A draft is cleared first, matching the usual terminal muscle
+				// memory; it never doubles as the quit confirmation.
+				m.lastCtrlC = time.Time{}
+				m.textarea.Reset()
+				return m, nil
+			}
+			if !m.lastCtrlC.IsZero() && time.Since(m.lastCtrlC) < ctrlCExitWindow {
+				return m, tea.Quit
+			}
+			m.lastCtrlC = time.Now()
+			m.status = i18n.T("status.ctrl_c_exit")
+			return m, nil
 		}
 		if key == "ctrl+l" {
 			// Manual repair for a terminal that dropped our cells (lock screen,

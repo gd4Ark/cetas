@@ -148,7 +148,7 @@ func newHost(infra transport) *Host {
 	h := &Host{
 		infra:    infra,
 		pending:  make(map[uint64]chan json.RawMessage),
-		events:   make(chan Event, 256),
+		events:   make(chan Event, 1024),
 		problems: make(chan error, 1),
 		boot:     make(chan Event, 1),
 		started:  make(chan struct{}),

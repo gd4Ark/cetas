@@ -424,9 +424,14 @@ func (b Block) resultText(o Options, args map[string]any) string {
 			title, prompt = "Ran(ps1)", "PS>"
 		}
 		head := s.bullet(b.State) + " " + s.title(title) + " " + s.muted(prompt) + " " + argText(args, "", "cmd", "command")
-		body := truncateForPreview(firstLine(content), previewChars)
-		if expanded {
+		// Matches Grok's agent-tool fold: a settled, successful call is title
+		// only; stdout appears on ctrl+o, and failures keep the error preview.
+		var body string
+		switch {
+		case expanded:
 			body = zebraDetail(previewLines(content, expandedLines))
+		case failed:
+			body = truncateForPreview(firstLine(content), previewChars)
 		}
 		if body == "" {
 			return head
